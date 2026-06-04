@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>⚡ HACKER 2FA - TERMINAL MODE</title>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/otpauth/9.2.2/otpauth.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/localforage/1.10.0/localforage.min.js"></script>
+    
+    <style>
+        /* আপনার অরিজিনাল ডিজাইন */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        :root {
+            --bg-primary: #0a0e0b;
+            --bg-secondary: #0f1410;
+            --text-primary: #00ff41;
+            --text-secondary: #008f11;
+            --text-dim: #003b00;
+            --accent-green: #00ff41;
+            --accent-red: #ff003c;
+            --border-color: #1a2a1a;
+            --input-bg: #ffffff;
+            --input-text: #000000;
+            --input-border: #00ff41;
+        }
+
+        body {
+            font-family: 'Courier New', monospace;
+            background: var(--bg-primary);
+            padding: 12px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: var(--text-primary);
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 600px;
+            margin: auto;
+        }
+
+        .terminal-header {
+            background: var(--bg-secondary);
+            border: 2px solid var(--border-color);
+            border-radius: 16px 16px 0 0;
+            padding: 16px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .input-card { 
+            background: var(--bg-secondary);
+            border: 2px solid var(--border-color);
+            border-radius: 0 0 16px 16px;
+            padding: 25px 20px;
+            margin-bottom: 20px;
+            border-top: 3px solid var(--accent-green);
+        }
+
+        .input-group input { 
+            width: 100%;
+            padding: 20px 22px;
+            background: var(--input-bg) !important;
+            border: 3px solid var(--input-border) !important;
+            border-radius: 14px;
+            font-size: 24px;
+            color: var(--input-text) !important;
+            margin-bottom: 20px;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .btn-save { 
+            width: 100%; 
+            background: transparent;
+            color: var(--accent-green); 
+            padding: 18px 16px;
+            border: 2px solid var(--accent-green);
+            border-radius: 12px;
+            cursor: pointer; 
+            font-size: 22px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        .btn-save:active { background: var(--accent-green); color: black; }
+
+        .history-card { 
+            background: var(--bg-secondary);
+            border: 2px solid var(--border-color);
+            border-radius: 16px;
+            overflow: hidden;
+        }
+        
+        .history-header { 
+            padding: 15px 20px;
+            background: #0c130c;
+            border-bottom: 2px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .history-list { max-height: 400px; overflow-y: auto; }
+
+        .history-item { 
+            display: flex; 
+            align-items: center; 
+            padding: 15px 20px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .timer-info { width: 50px; text-align: center; border-right: 1px solid var(--border-color); margin-right: 15px; }
+        .timer-text { font-size: 20px; font-weight: bold; color: var(--accent-green); }
+
+        .details { flex: 1; }
+        .code-display { font-size: 26px; font-weight: bold; color: var(--text-primary); cursor: pointer; letter-spacing: 2px;}
+        .key-display { font-size: 11px; color: var(--text-secondary); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 200px;}
+
+        .delete-btn { color: var(--accent-red); cursor: pointer; padding: 10px; font-size: 22px; }
+
+        .toast { 
+            position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+            background: #00ff41; color: #000; padding: 12px 25px; border-radius: 30px;
+            display: none; z-index: 1000; font-weight: bold; box-shadow: 0 0 20px rgba(0,255,65,0.4);
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <div class="terminal-header">
+            <div style="color: var(--text-primary)">> AYSHA_2FA@ROOT</div>
+            <div style="color: var(--text-secondary); font-size: 12px;">● ONLINE</div>
+        </div>
+
+        <div class="input-card">
+            <div class="input-group">
+                <input type="text" id="secretKey" placeholder="PASTE KEY OR CLICK GENERATE...">
+            </div>
+
+            <button class="btn-save" onclick="saveAndAutoCopy()">
+                <span>⚡</span> GENERATE & SAVE <span>⚡</span>
+            </button>
+        </div>
+
+        <div class="history-card">
+            <div class="history-header">
+                <span>DATABASE STORED (<span id="totalCount">0</span>)</span>
+                <span onclick="clearAllKeys()" style="color:red; cursor:pointer; font-size: 12px;">CLEAR ALL</span>
+            </div>
+            <div id="historyList" class="history-list"></div>
+        </div>
+        
+        <div style="margin-top:20px; font-size:12px; color:var(--text-dim); text-align:center;">
+            CREATED BY MD NAYEM HASAN
+        </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <script>
+        localforage.config({ name: "2FA_Ultimate_App" });
+
+        async function saveAndAutoCopy() {
+            const input = document.getElementById('secretKey');
+            let key = input.value.trim();
+
+            try {
+                // ১. চেষ্টা করো ক্লিপবোর্ড থেকে ডাটা পড়তে (যদি বক্সে কিছু না থাকে)
+                if (navigator.clipboard && navigator.clipboard.readText) {
+                    const clipboardContent = await navigator.clipboard.readText();
+                    if (clipboardContent && clipboardContent.length > 10) {
+                        key = clipboardContent.trim();
+                        input.value = key; // বক্সে কি-টি বসিয়ে দাও
+                    }
+                }
+            } catch (err) {
+                console.log("Clipboard access denied.");
+            }
+
+            // ২. কি চেক করো
+            if (!key) {
+                showToast("❌ NO KEY FOUND! PLEASE COPY OR TYPE.");
+                return;
+            }
+
+            const cleanKey = key.replace(/\s+/g, '').toUpperCase();
+
+            try {
+                // ৩. TOTP কোড জেনারেট
+                let totp = new window.OTPAuth.TOTP({ 
+                    secret: window.OTPAuth.Secret.fromBase32(cleanKey) 
+                });
+                let code = totp.generate();
+
+                // ৪. ডাটাবেসে সেভ করো
+                let keys = await localforage.getItem('authKeys') || [];
+                if (!keys.includes(cleanKey)) {
+                    keys.push(cleanKey);
+                    await localforage.setItem('authKeys', keys);
+                }
+
+                // ৫. জেনারেট হওয়া কোডটি ক্লিপবোর্ডে অটোমেটিক কপি করো
+                await copyToClipboard(code);
+                
+                input.value = ""; // কাজ শেষ হলে বক্স খালি করো
+                render();
+                showToast("✅ GENERATED & COPIED: " + code);
+
+            } catch (e) {
+                showToast("❌ INVALID SECRET KEY!");
+            }
+        }
+
+        // কপি করার আধুনিক এবং শক্তিশালী ফাংশন
+        async function copyToClipboard(text) {
+            try {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    await navigator.clipboard.writeText(text);
+                } else {
+                    throw "Fallback";
+                }
+            } catch (err) {
+                const textArea = document.createElement("textarea");
+                textArea.value = text;
+                document.body.appendChild(textArea);
+                textArea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textArea);
+            }
+        }
+
+        async function render() {
+            const list = document.getElementById('historyList');
+            let keys = await localforage.getItem('authKeys') || [];
+            const epoch = Math.floor(new Date().getTime() / 1000);
+            const remaining = 30 - (epoch % 30);
+            
+            document.getElementById('totalCount').textContent = keys.length;
+            if (keys.length === 0) {
+                list.innerHTML = '<div style="padding:40px; text-align:center; color:gray;">EMPTY DATABASE</div>';
+                return;
+            }
+
+            const reversedKeys = [...keys].reverse();
+            list.innerHTML = reversedKeys.map(key => {
+                let code = "000000";
+                try {
+                    code = new window.OTPAuth.TOTP({ secret: window.OTPAuth.Secret.fromBase32(key) }).generate();
+                } catch(e) {}
+                return `
+                    <div class="history-item">
+                        <div class="timer-info"><div class="timer-text">${remaining}</div></div>
+                        <div class="details">
+                            <div class="code-display" onclick="manualCopy('${code}')">${code}</div>
+                            <div class="key-display">KEY: ${key}</div>
+                        </div>
+                        <div class="delete-btn" onclick="deleteKey('${key}')">×</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function manualCopy(text) {
+            copyToClipboard(text);
+            showToast("📋 COPIED: " + text);
+        }
+
+        async function deleteKey(k) {
+            if(confirm("DELETE?")) {
+                let keys = await localforage.getItem('authKeys');
+                keys = keys.filter(x => x !== k);
+                await localforage.setItem('authKeys', keys);
+                render();
+            }
+        }
+
+        async function clearAllKeys() {
+            if(confirm("CLEAR ALL?")) {
+                await localforage.setItem('authKeys', []);
+                render();
+            }
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.innerText = msg;
+            t.style.display = 'block';
+            setTimeout(() => t.style.display = 'none', 2000);
+        }
+
+        window.onload = render;
+        setInterval(render, 1000);
+    </script>
+</body>
+</html>
